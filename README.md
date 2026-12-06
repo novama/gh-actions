@@ -1,5 +1,10 @@
 # gh-actions
 
+[![CI](https://github.com/novama/gh-actions/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/novama/gh-actions/actions/workflows/ci.yml?query=branch%3Amain)
+[![Workflow Lint](https://github.com/novama/gh-actions/actions/workflows/workflow-lint.yml/badge.svg?branch=main)](https://github.com/novama/gh-actions/actions/workflows/workflow-lint.yml?query=branch%3Amain)
+![Composite actions](https://img.shields.io/badge/GitHub%20Actions-composite-2088FF?logo=githubactions)
+[![License MIT](https://img.shields.io/github/license/novama/gh-actions)](LICENSE)
+
 Reusable GitHub Actions for novama repositories. Each action lives in its own folder with an
 `action.yml` and a README; `examples/` holds complete workflows that use them. The conventions
 these files follow are in the `github-actions-conventions` skill (`novama/ai-skills`).
