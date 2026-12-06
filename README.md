@@ -1,8 +1,11 @@
-# gh-actions
+# GH-Actions
+
+[![CI](https://github.com/novama/gh-actions/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/novama/gh-actions/actions/workflows/ci.yml?query=branch%3Amain)
+[![Workflow Lint](https://github.com/novama/gh-actions/actions/workflows/workflow-lint.yml/badge.svg?branch=main)](https://github.com/novama/gh-actions/actions/workflows/workflow-lint.yml?query=branch%3Amain)
+![Composite actions](https://img.shields.io/badge/GitHub%20Actions-composite-2088FF?logo=githubactions)
 
 Reusable GitHub Actions for novama repositories. Each action lives in its own folder with an
-`action.yml` and a README; `examples/` holds complete workflows that use them. The conventions
-these files follow are in the `github-actions-conventions` skill (`novama/ai-skills`).
+`action.yml` and a README; `examples/` holds complete workflows that use them.
 
 ## Actions
 
@@ -44,13 +47,6 @@ immutable release, once the actions have worked in their first callers.
 A new major version comes with any change a caller must react to: an input, output or action
 removed or renamed, a default or behavior changed, more permissions required, or an operating
 system dropped. New optional inputs are minor versions; fixes are patches.
-
-## Changing this repository
-
-1. Follow the `github-actions-conventions` and `git-conventions` skills.
-2. Every action has a header, a README with inputs, outputs, permissions and limitations, and a
-   test in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) that runs it the way callers do.
-3. A new action's folder is added to `.github/dependabot.yml`.
 
 ## License
 
