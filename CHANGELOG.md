@@ -16,6 +16,7 @@ tag moves with each fix.
 - `dotnet-build`: sets up .NET from `global.json`, restores in locked mode, builds and tests in
   Release, optionally installs Homebrew packages on macOS, and optionally packs and uploads the
   packages.
+  Its `test-timeout` input limits how long the tests may run, so a hung test fails in minutes.
 - `nuget-release`: publishes the package a `<PackageId>/v<semver>` tag names to nuget.org with
   Trusted Publishing and creates the GitHub release from the package's CHANGELOG section; a dry
   run checks everything without publishing.

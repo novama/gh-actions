@@ -29,6 +29,10 @@ inputs:
     description: "'true' to run dotnet test after the build, 'false' to skip it."
     required: false
     default: 'true'
+  test-timeout:
+    description: Longest time dotnet test may run, such as 10m or 90s (Microsoft.Testing.Platform --timeout). A hung test then fails the step instead of waiting for the job timeout. Empty means no limit.
+    required: false
+    default: ''
   pack:
     description: "'true' to run dotnet pack into the artifacts directory and upload it as a workflow artifact."
     required: false
@@ -56,6 +60,7 @@ runs:
         TEST: ${{ inputs.test }}
         PACK: ${{ inputs.pack }}
         BREW_PACKAGES: ${{ inputs.macos-brew-packages }}
+        TEST_TIMEOUT: ${{ inputs.test-timeout }}
       run: |
         for pair in "test=${TEST}" "pack=${PACK}"; do
           value="${pair#*=}"
@@ -66,6 +71,10 @@ runs:
         done
         if [[ -n "$BREW_PACKAGES" && ! "$BREW_PACKAGES" =~ ^[A-Za-z0-9@._+/\ -]+$ ]]; then
           echo "::error::macos-brew-packages may contain only package names separated by spaces"
+          exit 1
+        fi
+        if [[ -n "$TEST_TIMEOUT" && ! "$TEST_TIMEOUT" =~ ^[0-9]+(\.[0-9]+)?[smh]$ ]]; then
+          echo "::error::test-timeout must be a number followed by s, m or h (such as 10m), not '${TEST_TIMEOUT}'"
           exit 1
         fi
 
@@ -98,7 +107,12 @@ runs:
       if: inputs.test == 'true'
       shell: bash
       working-directory: ${{ inputs.working-directory }}
-      run: dotnet test -c Release --no-build
+      env:
+        TEST_TIMEOUT: ${{ inputs.test-timeout }}
+      run: |
+        args=()
+        if [[ -n "$TEST_TIMEOUT" ]]; then args=(--timeout "$TEST_TIMEOUT"); fi
+        dotnet test -c Release --no-build ${args[@]+"${args[@]}"}
 
     - name: Pack
       id: pack

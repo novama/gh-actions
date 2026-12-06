@@ -16,7 +16,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -29,6 +29,7 @@ jobs:
 
       - uses: novama/gh-actions/dotnet-build@v1
         with:
+          test-timeout: 10m
           pack: ${{ matrix.os == 'ubuntu-latest' }}
 ```
 
@@ -39,6 +40,7 @@ jobs:
 | `working-directory` | no | `.` | Directory with `global.json` and the solution |
 | `macos-brew-packages` | no | `''` | Space-separated Homebrew packages installed on macOS runners first (native libraries the tests load) |
 | `test` | no | `'true'` | `'false'` skips `dotnet test` (a release job that tests elsewhere) |
+| `test-timeout` | no | `''` | Longest time `dotnet test` may run (`10m`, `90s`, `1h`). A hung test then fails the step in that time instead of holding the job until its own timeout. Empty: no limit |
 | `pack` | no | `'false'` | `'true'` packs into `artifacts/` and uploads it |
 | `artifact-name` | no | `packages` | Name of the uploaded artifact |
 | `artifact-retention-days` | no | `'7'` | Days GitHub keeps the artifact |
@@ -58,3 +60,5 @@ pass its credentials to the job as environment variables that their `nuget.confi
 
 - Restore runs in locked mode: every project needs a committed `packages.lock.json`.
 - Projects that use MinVer need the checkout's full history (`fetch-depth: 0`).
+- `test-timeout` uses the `--timeout` option of Microsoft.Testing.Platform, so the repository's
+  `global.json` must select that test runner (`"test": { "runner": "Microsoft.Testing.Platform" }`).
