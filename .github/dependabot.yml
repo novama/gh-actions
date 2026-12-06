@@ -3,7 +3,9 @@
 #
 # Purpose:  Weekly pull requests for the actions used by the workflows and by
 #           every composite action (each action folder is listed).
-# Notes:    Add a new action's folder to the list when it is created.
+# Notes:    Add a new action's folder to the list when it is created. A new
+#           release waits 7 days before Dependabot proposes it, so a bad or
+#           compromised release is usually caught first.
 # =============================================================================
 
 version: 2
@@ -16,6 +18,8 @@ updates:
       - /nuget-release
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns: ['*']

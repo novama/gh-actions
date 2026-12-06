@@ -6,8 +6,9 @@
 #           (zizmor; actionlint does not check composite action steps).
 # Triggers: pull requests and pushes to main that touch .github/, manual runs.
 # Requires: nothing beyond the read-only token.
-# Notes:    The actionlint image is pinned by version; update it together with
-#           Dependabot's action updates.
+# Notes:    actionlint and zizmor are pinned by version so a new release (with
+#           new audits) cannot fail an unrelated pull request; update them on
+#           purpose. Audit exceptions live in .github/zizmor.yml.
 # =============================================================================
 
 name: Workflow Lint
@@ -56,3 +57,4 @@ jobs:
         with:
           advanced-security: false # findings as annotations on the pull request
           annotations: true
+          version: 1.33.1
