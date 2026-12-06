@@ -4,7 +4,10 @@
 # Purpose:  Check the workflows for mistakes (actionlint, with shellcheck) and
 #           the workflows and composite actions for security findings
 #           (zizmor; actionlint does not check composite action steps).
-# Triggers: pull requests and pushes to main that touch .github/, manual runs.
+# Triggers: every pull request (it is a required check of the main-branch
+#           ruleset, and a required check that never runs blocks the pull
+#           request), pushes to main that touch workflows, actions or
+#           scripts, manual runs.
 # Requires: nothing beyond the read-only token.
 # Notes:    actionlint and zizmor are pinned by version so a new release (with
 #           new audits) cannot fail an unrelated pull request; update them on
@@ -15,7 +18,6 @@ name: Workflow Lint
 
 on:
   pull_request:
-    paths: ['.github/**', '**/action.yml', '**/*.sh']
   push:
     branches: [main]
     paths: ['.github/**', '**/action.yml', '**/*.sh']
