@@ -5,8 +5,7 @@
 ![Composite actions](https://img.shields.io/badge/GitHub%20Actions-composite-2088FF?logo=githubactions)
 
 Reusable GitHub Actions for novama repositories. Each action lives in its own folder with an
-`action.yml` and a README; `examples/` holds complete workflows that use them. The conventions
-these files follow are in the `github-actions-conventions` skill (`novama/ai-skills`).
+`action.yml` and a README; `examples/` holds complete workflows that use them.
 
 ## Actions
 
