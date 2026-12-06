@@ -1,0 +1,12 @@
+# =============================================================================
+# zizmor configuration
+#
+# Purpose:  Audits adjusted for this repository, each with its reason.
+# =============================================================================
+
+rules:
+  # CI runs each action from the checked-out commit with uses: ./<action>.
+  # GitHub's $/<action> form resolves to the same commit, but actionlint 1.7.12
+  # predates it. Revisit when actionlint supports $/.
+  self-repository:
+    disable: true

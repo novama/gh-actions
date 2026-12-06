@@ -1,0 +1,176 @@
+# =============================================================================
+# CI
+#
+# Purpose:  Test every action of this repository the way callers use it:
+#           choose-runners with all its modes, dotnet-build on Linux, Windows
+#           and macOS against the sample library in tests/dotnet-library, and
+#           nuget-release as a dry run with a local tag, including a tag it
+#           must reject.
+# Triggers: pull requests, pushes to main, manual runs.
+# Requires: nothing beyond the read-only token. The repository is public, so
+#           its runner minutes are free on every operating system.
+# =============================================================================
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  choose-runners:
+    name: Test choose-runners
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      runners: ${{ steps.all.outputs.runners }}
+      primary: ${{ steps.all.outputs.primary }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the script cases
+        run: bash .github/scripts/test-choose-runners.sh
+
+      - name: Choose only Windows
+        id: windows
+        uses: ./choose-runners
+        with:
+          linux: 'off'
+          windows: always
+          macos: 'off'
+
+      - name: Check the action outputs
+        env:
+          RUNNERS: ${{ steps.windows.outputs.runners }}
+          COUNT: ${{ steps.windows.outputs.count }}
+          PRIMARY: ${{ steps.windows.outputs.primary }}
+        run: |
+          if [[ "$RUNNERS" != '["windows-latest"]' || "$COUNT" != "1" || "$PRIMARY" != "windows-latest" ]]; then
+            echo "::error::Unexpected outputs: runners=${RUNNERS} count=${COUNT} primary=${PRIMARY}"
+            exit 1
+          fi
+
+      - name: Choose every operating system for the build job
+        id: all
+        uses: ./choose-runners
+        with:
+          macos: always
+
+  dotnet-build:
+    name: Test dotnet-build (${{ matrix.os }})
+    needs: choose-runners
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.choose-runners.outputs.runners) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build, test and pack the sample library
+        id: build
+        uses: ./dotnet-build
+        with:
+          working-directory: tests/dotnet-library
+          macos-brew-packages: jq
+          pack: ${{ matrix.os == needs.choose-runners.outputs.primary }}
+          artifact-name: sample-packages
+
+      - name: Check the packages
+        if: matrix.os == needs.choose-runners.outputs.primary
+        env:
+          ARTIFACTS_PATH: ${{ steps.build.outputs.artifacts-path }}
+        run: |
+          ls "$ARTIFACTS_PATH"/Sample.*.nupkg
+
+  nuget-release:
+    name: Test nuget-release (dry run)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Tag the sample package locally
+        # Never pushed: the checkout keeps no credentials.
+        run: git tag Sample/v1.0.0
+
+      - name: Build the sample library
+        uses: ./dotnet-build
+        with:
+          working-directory: tests/dotnet-library
+          test: 'false'
+
+      - name: Release the sample package (dry run)
+        id: release
+        uses: ./nuget-release
+        with:
+          tag: Sample/v1.0.0
+          source-directory: tests/dotnet-library/src
+          dry-run: 'true'
+
+      - name: Check the release outputs
+        env:
+          PACKAGE: ${{ steps.release.outputs.package }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          if [[ "$PACKAGE" != "Sample" || "$VERSION" != "1.0.0" ]]; then
+            echo "::error::Unexpected outputs: package=${PACKAGE} version=${VERSION}"
+            exit 1
+          fi
+          test -f release-artifacts/Sample.1.0.0.nupkg
+          grep -q 'Greeting.For' release-notes.md
+
+      - name: Reject a tag for an unknown package
+        id: unknown
+        continue-on-error: true
+        uses: ./nuget-release
+        with:
+          tag: Unknown/v1.0.0
+          source-directory: tests/dotnet-library/src
+          dry-run: 'true'
+
+      - name: Reject a version that is not semantic
+        id: bad-version
+        continue-on-error: true
+        uses: ./nuget-release
+        with:
+          tag: Sample/v1.0
+          source-directory: tests/dotnet-library/src
+          dry-run: 'true'
+
+      - name: Check the rejections
+        env:
+          UNKNOWN: ${{ steps.unknown.outcome }}
+          BAD_VERSION: ${{ steps.bad-version.outcome }}
+        run: |
+          if [[ "$UNKNOWN" != "failure" || "$BAD_VERSION" != "failure" ]]; then
+            echo "::error::Expected both bad tags to fail: unknown=${UNKNOWN} bad-version=${BAD_VERSION}"
+            exit 1
+          fi

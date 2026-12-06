@@ -1,0 +1,126 @@
+# =============================================================================
+# .NET Build
+#
+# Purpose:  Set up the .NET SDK from global.json, restore with the lock files,
+#           build and test in Release, and optionally pack and upload the
+#           packages, for repositories that follow the dotnet-conventions skill.
+# Used by:  CI and release workflows of .NET repositories
+#           (examples/dotnet-library/ci.yml, examples/dotnet-library/release.yml).
+# Requires: a checkout of the repository before this action, with
+#           fetch-depth: 0 when the projects use MinVer. The calling job needs
+#           contents: read.
+# Docs:     README.md
+# =============================================================================
+
+name: .NET Build
+description: Sets up .NET from global.json, restores in locked mode, builds and tests in Release, and optionally packs and uploads the packages.
+author: novama
+
+inputs:
+  working-directory:
+    description: Directory that holds global.json and the solution, relative to the workspace.
+    required: false
+    default: .
+  macos-brew-packages:
+    description: Space-separated Homebrew packages to install on macOS runners before the build (for example native libraries the tests load). Ignored on other operating systems.
+    required: false
+    default: ''
+  test:
+    description: "'true' to run dotnet test after the build, 'false' to skip it."
+    required: false
+    default: 'true'
+  pack:
+    description: "'true' to run dotnet pack into the artifacts directory and upload it as a workflow artifact."
+    required: false
+    default: 'false'
+  artifact-name:
+    description: Name of the uploaded artifact when pack is 'true'.
+    required: false
+    default: packages
+  artifact-retention-days:
+    description: Days GitHub keeps the uploaded artifact.
+    required: false
+    default: '7'
+
+outputs:
+  artifacts-path:
+    description: Absolute path of the directory with the .nupkg and .snupkg files; empty when pack is 'false'.
+    value: ${{ steps.pack.outputs.artifacts-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check inputs
+      shell: bash
+      env:
+        TEST: ${{ inputs.test }}
+        PACK: ${{ inputs.pack }}
+        BREW_PACKAGES: ${{ inputs.macos-brew-packages }}
+      run: |
+        for pair in "test=${TEST}" "pack=${PACK}"; do
+          value="${pair#*=}"
+          if [[ "$value" != "true" && "$value" != "false" ]]; then
+            echo "::error::Input ${pair%%=*} must be 'true' or 'false', not '${value}'"
+            exit 1
+          fi
+        done
+        if [[ -n "$BREW_PACKAGES" && ! "$BREW_PACKAGES" =~ ^[A-Za-z0-9@._+/\ -]+$ ]]; then
+          echo "::error::macos-brew-packages may contain only package names separated by spaces"
+          exit 1
+        fi
+
+    - name: Set up .NET
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        global-json-file: ${{ inputs.working-directory }}/global.json
+
+    - name: Install Homebrew packages
+      if: runner.os == 'macOS' && inputs.macos-brew-packages != ''
+      shell: bash
+      env:
+        BREW_PACKAGES: ${{ inputs.macos-brew-packages }}
+      run: |
+        # Word splitting is intended: one argument per package name.
+        # shellcheck disable=SC2086
+        brew install $BREW_PACKAGES
+
+    - name: Restore packages
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: dotnet restore --locked-mode
+
+    - name: Build
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: dotnet build -c Release --no-restore
+
+    - name: Test
+      if: inputs.test == 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: dotnet test -c Release --no-build
+
+    - name: Pack
+      id: pack
+      if: inputs.pack == 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        dotnet pack -c Release --no-build -o artifacts
+        path="$(pwd)/artifacts"
+        # On Windows runners bash reports /d/a/... paths; actions need D:\a\...
+        if command -v cygpath > /dev/null; then path=$(cygpath -w "$path"); fi
+        echo "artifacts-path=${path}" >> "$GITHUB_OUTPUT"
+        {
+          echo "### Packages"
+          echo
+          for package in artifacts/*.nupkg; do echo "- \`$(basename "$package")\`"; done
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload packages
+      if: inputs.pack == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.pack.outputs.artifacts-path }}
+        retention-days: ${{ inputs.artifact-retention-days }}

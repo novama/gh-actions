@@ -1,0 +1,77 @@
+# NuGet Release
+
+Publishes the package that a tag names, for repositories with one MinVer tag prefix per package
+(`<PackageId>/v<semver>`, for example `Viga.IO/v1.1.0`):
+
+1. Checks the tag: a package ID that matches `package-pattern`, a semantic version, and
+   `<source-directory>/<PackageId>/<PackageId>.csproj` and `CHANGELOG.md` present.
+2. Packs that project and checks that MinVer produced exactly that version.
+3. Takes the version's section of the CHANGELOG (`## [1.1.0]` up to the next `## [`) as release
+   notes; a missing or empty section fails the release.
+4. Logs in to nuget.org with Trusted Publishing (OIDC, a key valid for about an hour), pushes the
+   package and its symbols, and creates the GitHub release with the packages attached.
+
+It is a composite action, not a reusable workflow, on purpose: it runs inside the caller's job,
+so the OIDC token names the caller's repository, workflow file and environment, which is what the
+nuget.org Trusted Publishing policy checks.
+
+## Usage
+
+```yaml
+on:
+  push:
+    tags: ['*/v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # OIDC token for nuget.org Trusted Publishing
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@<commit-sha> # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: novama/gh-actions/dotnet-build@v1
+
+      - uses: novama/gh-actions/nuget-release@v1
+        with:
+          package-pattern: '^Viga(\.[A-Za-z]+)*$'
+          nuget-user: ${{ vars.NUGET_USER }}
+```
+
+## Inputs
+
+| Input | Required | Default | Description |
+| --- | --- | --- | --- |
+| `tag` | no | `github.ref_name` | The release tag, `<PackageId>/v<semver>` |
+| `package-pattern` | no | any dotted identifier | Bash regular expression every package ID must match |
+| `source-directory` | no | `src` | Folder with one subfolder per package |
+| `nuget-user` | yes, unless `dry-run` | `''` | nuget.org account of the Trusted Publishing policy |
+| `github-token` | no | `github.token` | Token that creates the GitHub release |
+| `dry-run` | no | `'false'` | `'true'` checks and packs but does not log in, push or create the release |
+
+## Outputs
+
+| Output | Description |
+| --- | --- |
+| `package` | Package ID from the tag |
+| `version` | Version from the tag |
+
+## Permissions and secrets
+
+- The calling job: `contents: write` and `id-token: write`, and an `environment` named in the
+  Trusted Publishing policy. No API key or other secret.
+- One-time setup on nuget.org: a Trusted Publishing policy with the repository owner, the
+  repository, the caller's workflow file name (for example `release.yml`) and the environment.
+
+## Limitations
+
+- The solution must already be built in Release in the same job (run `dotnet-build` first).
+- One package per tag. Releasing several packages means pushing several tags.
+- `--skip-duplicate` makes a repeated push of the same version a no-op on nuget.org, but the
+  GitHub release step fails if the release already exists.
