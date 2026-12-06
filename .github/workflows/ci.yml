@@ -95,6 +95,7 @@ jobs:
         with:
           working-directory: tests/dotnet-library
           macos-brew-packages: jq
+          test-timeout: 5m
           pack: ${{ matrix.os == needs.choose-runners.outputs.primary }}
           artifact-name: sample-packages
 
