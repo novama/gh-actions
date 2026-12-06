@@ -3,7 +3,8 @@
 # choose-runners.sh
 #
 # Purpose:  The logic of the Choose Runners action, kept in a file so that
-#           shellcheck checks it and tests can run it outside GitHub Actions.
+#           the shellcheck linter covers it and tests can run it outside
+#           GitHub Actions.
 # Inputs:   EVENT, LINUX_MODE, WINDOWS_MODE, MACOS_MODE, LINUX_RUNNER,
 #           WINDOWS_RUNNER, MACOS_RUNNER (environment variables).
 # Outputs:  runners, count and primary, appended to $GITHUB_OUTPUT; one line
