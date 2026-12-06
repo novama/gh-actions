@@ -1,0 +1,21 @@
+# =============================================================================
+# Dependabot
+#
+# Purpose:  Weekly pull requests for the actions used by the workflows and by
+#           every composite action (each action folder is listed).
+# Notes:    Add a new action's folder to the list when it is created.
+# =============================================================================
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /choose-runners
+      - /dotnet-build
+      - /nuget-release
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ['*']

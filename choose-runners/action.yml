@@ -1,0 +1,66 @@
+# =============================================================================
+# Choose Runners
+#
+# Purpose:  Decide which operating systems a CI run builds and tests on, from
+#           one mode per OS, and return them as a JSON list for a job matrix.
+# Used by:  CI workflows of novama repositories (examples/dotnet-library/ci.yml).
+# Requires: nothing; it reads no token and no repository content.
+# Docs:     README.md
+# =============================================================================
+
+name: Choose Runners
+description: Turns one mode per operating system (always, main or off) into a JSON list of runner labels for a job matrix.
+author: novama
+
+inputs:
+  linux:
+    description: "When Linux runs: 'always' (every event), 'main' (every event except pull requests), or 'off'."
+    required: false
+    default: always
+  windows:
+    description: "When Windows runs: 'always', 'main' or 'off'."
+    required: false
+    default: always
+  macos:
+    description: "When macOS runs: 'always', 'main' or 'off'. macOS minutes cost ten times Linux minutes in private repositories."
+    required: false
+    default: main
+  linux-runner:
+    description: Runner label used for Linux.
+    required: false
+    default: ubuntu-latest
+  windows-runner:
+    description: Runner label used for Windows.
+    required: false
+    default: windows-latest
+  macos-runner:
+    description: Runner label used for macOS.
+    required: false
+    default: macos-latest
+
+outputs:
+  runners:
+    description: "JSON list of the runner labels that run, in the order Linux, Windows, macOS (for example [\"ubuntu-latest\",\"windows-latest\"]); [] when none."
+    value: ${{ steps.choose.outputs.runners }}
+  count:
+    description: Number of runner labels in the list.
+    value: ${{ steps.choose.outputs.count }}
+  primary:
+    description: The first runner label in the list, for steps that must run once (packing); empty when none.
+    value: ${{ steps.choose.outputs.primary }}
+
+runs:
+  using: composite
+  steps:
+    - name: Choose runners
+      id: choose
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        LINUX_MODE: ${{ inputs.linux }}
+        WINDOWS_MODE: ${{ inputs.windows }}
+        MACOS_MODE: ${{ inputs.macos }}
+        LINUX_RUNNER: ${{ inputs.linux-runner }}
+        WINDOWS_RUNNER: ${{ inputs.windows-runner }}
+        MACOS_RUNNER: ${{ inputs.macos-runner }}
+      run: bash "$GITHUB_ACTION_PATH/choose-runners.sh"
