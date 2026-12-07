@@ -3,7 +3,7 @@
 #
 # Purpose:  Set up the .NET SDK from global.json, restore with the lock files,
 #           build and test in Release, and optionally pack and upload the
-#           packages, for repositories that follow the dotnet-conventions skill.
+#           packages, for repositories with global.json and lock files.
 # Used by:  CI and release workflows of .NET repositories
 #           (examples/dotnet-library/ci.yml, examples/dotnet-library/release.yml).
 # Requires: a checkout of the repository before this action, with
