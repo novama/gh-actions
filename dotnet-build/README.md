@@ -1,7 +1,7 @@
 # .NET Build
 
-Builds and tests a .NET repository that follows the `dotnet-conventions` skill (SDK pinned in
-`global.json`, central package management with lock files, Release builds), and optionally packs
+Builds and tests a .NET repository with the SDK pinned in `global.json`, central package
+management with lock files and Release builds, and optionally packs
 the packages and uploads them as a workflow artifact. It does not check out the repository.
 
 Steps: set up the SDK from `global.json`, install Homebrew packages on macOS when asked,
