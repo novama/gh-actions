@@ -50,11 +50,14 @@ system dropped. New optional inputs are minor versions; fixes are patches.
 
 ## Development checks
 
-Run the shell tests with Git Bash on Windows or Bash on Linux/macOS:
+Run the tests with Git Bash on Windows or Bash on Linux/macOS, with Python 3
+available as `python3`:
 
 ```sh
 bash .github/scripts/test-choose-runners.sh
 bash .github/scripts/test-action-scripts.sh
+bash .github/scripts/test-release-recovery.sh
+python3 .github/scripts/test-compare-packages.py
 ```
 
 CI builds, tests and packs the fixture on Linux, Windows and macOS. The

@@ -32,7 +32,7 @@ Older notes.
 EOF
 
 export GITHUB_OUTPUT="$scratch/output" GITHUB_STEP_SUMMARY="$scratch/summary"
-export TEST=true PACK=false BREW_PACKAGES='' TEST_TIMEOUT=''
+export TEST=true PACK=false CACHE=false BREW_PACKAGES='' TEST_TIMEOUT=''
 export TAG=Sample/v1.0.0 PACKAGE_PATTERN='^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z0-9]+)*$'
 export SOURCE_DIRECTORY=src NUGET_USER='' DRY_RUN=true
 failures=0
@@ -61,6 +61,8 @@ check 'disabled tests and packing enabled' 0 env TEST=false PACK=true bash "$bui
 check 'valid timeout and Homebrew packages' 0 env TEST_TIMEOUT=1.5m BREW_PACKAGES='jq openssl@3' bash "$build"
 check 'invalid test switch' 1 env TEST=yes bash "$build"
 check 'invalid pack switch' 1 env PACK=yes bash "$build"
+check 'caching enabled' 0 env CACHE=true bash "$build"
+check 'invalid cache switch' 1 env CACHE=yes bash "$build"
 check 'invalid timeout' 1 env TEST_TIMEOUT=forever bash "$build"
 check 'shell metacharacters in Homebrew input' 1 env 'BREW_PACKAGES=jq; echo unsafe' bash "$build"
 
@@ -75,6 +77,12 @@ check 'publish without account' 1 env DRY_RUN=false bash "$parse"
 check 'invalid dry-run switch' 1 env DRY_RUN=yes bash "$parse"
 check 'tag without package separator' 1 env TAG=v1.0.0 bash "$parse"
 check 'invalid version' 1 env TAG=Sample/v1.0 bash "$parse"
+for version in 01.0.0 1.02.0 1.0.03 1.0.0-alpha..1 1.0.0-alpha. 1.0.0-.alpha 1.0.0-01 1.0.0-rc.01 1.0.0+build.1; do
+  check "reject invalid or unsupported version $version" 1 env TAG="Sample/v$version" bash "$parse"
+done
+for version in 0.0.0 1.0.0-0 1.0.0-rc.0 1.0.0-01alpha 1.0.0-alpha-1 1.0.0-rc.10; do
+  check "accept version $version" 0 env TAG="Sample/v$version" bash "$parse"
+done
 check 'package outside allowed pattern' 1 env PACKAGE_PATTERN='^Contoso$' bash "$parse"
 check 'missing project' 1 env TAG=Unknown/v1.0.0 bash "$parse"
 mv src/Sample/CHANGELOG.md saved-changelog.md

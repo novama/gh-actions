@@ -48,6 +48,8 @@ jobs:
         run: |
           bash .github/scripts/test-choose-runners.sh
           bash .github/scripts/test-action-scripts.sh
+          bash .github/scripts/test-release-recovery.sh
+          python3 .github/scripts/test-compare-packages.py
 
       - name: Choose only Windows
         id: windows
@@ -97,6 +99,7 @@ jobs:
         with:
           working-directory: tests/dotnet-library
           macos-brew-packages: jq
+          cache: 'true'
           test-timeout: 5m
           pack: 'true'
           artifact-name: sample-packages-${{ matrix.os }}

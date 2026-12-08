@@ -11,6 +11,13 @@ tag moves with each fix.
 
 ### Added
 
+- Opt-in NuGet caching in `dotnet-build`, scoped to the working directory's lock
+  files, with cached and uncached integration coverage.
+- Recovery of partial GitHub release uploads: verify existing package contents and
+  upload only missing assets, preserving published assets and release notes.
+  Recovery requires Python 3 on PATH as `python3` (standard library only).
+- Strict release tag validation for numeric components and prerelease identifiers;
+  build metadata remains unsupported because NuGet normalizes it away.
 - Offline script tests for build input validation, release tag parsing, changelog
   extraction and package/version mismatches.
 - A generated smoke-test workflow that exercises the consumer examples against local

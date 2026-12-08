@@ -7,7 +7,7 @@
 # =============================================================================
 set -euo pipefail
 
-for pair in "test=${TEST}" "pack=${PACK}"; do
+for pair in "test=${TEST}" "pack=${PACK}" "cache=${CACHE}"; do
   value="${pair#*=}"
   if [[ "$value" != "true" && "$value" != "false" ]]; then
     echo "::error::Input ${pair%%=*} must be 'true' or 'false', not '${value}'"

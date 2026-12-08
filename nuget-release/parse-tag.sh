@@ -21,8 +21,12 @@ if [[ ! "$package" =~ $PACKAGE_PATTERN ]]; then
   echo "::error::'${package}' does not match the package pattern ${PACKAGE_PATTERN}"
   exit 1
 fi
-if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-  echo "::error::'${version}' is not a semantic version"
+# Build metadata is deliberately excluded: NuGet removes it from package names.
+number='(0|[1-9][0-9]*)'
+identifier='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+semver="^${number}\\.${number}\\.${number}(-${identifier}(\\.${identifier})*)?$"
+if [[ ! "$version" =~ $semver ]]; then
+  echo "::error::'${version}' must be major.minor.patch with an optional SemVer prerelease, without build metadata or leading zeros in numeric identifiers"
   exit 1
 fi
 project="${SOURCE_DIRECTORY}/${package}/${package}.csproj"

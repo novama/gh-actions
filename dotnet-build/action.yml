@@ -21,6 +21,10 @@ inputs:
     description: Directory that holds global.json and the solution, relative to the workspace.
     required: false
     default: .
+  cache:
+    description: "'true' to cache NuGet global packages using this working directory's lock files. Restore still runs in locked mode."
+    required: false
+    default: 'false'
   macos-brew-packages:
     description: Space-separated Homebrew packages to install on macOS runners before the build (for example native libraries the tests load). Ignored on other operating systems.
     required: false
@@ -59,6 +63,7 @@ runs:
       env:
         TEST: ${{ inputs.test }}
         PACK: ${{ inputs.pack }}
+        CACHE: ${{ inputs.cache }}
         BREW_PACKAGES: ${{ inputs.macos-brew-packages }}
         TEST_TIMEOUT: ${{ inputs.test-timeout }}
       run: bash "$GITHUB_ACTION_PATH/check-inputs.sh"
@@ -67,6 +72,8 @@ runs:
       uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         global-json-file: ${{ inputs.working-directory }}/global.json
+        cache: ${{ inputs.cache == 'true' }}
+        cache-dependency-path: ${{ inputs.working-directory }}/**/packages.lock.json
 
     - name: Install Homebrew packages
       if: runner.os == 'macOS' && inputs.macos-brew-packages != ''

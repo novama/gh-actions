@@ -38,6 +38,7 @@ jobs:
 | Input | Required | Default | Description |
 | --- | --- | --- | --- |
 | `working-directory` | no | `.` | Directory with `global.json` and the solution |
+| `cache` | no | `'false'` | `'true'` enables NuGet global-packages caching, keyed by lock files under `working-directory` |
 | `macos-brew-packages` | no | `''` | Space-separated Homebrew packages installed on macOS runners first (native libraries the tests load) |
 | `test` | no | `'true'` | `'false'` skips `dotnet test` (a release job that tests elsewhere) |
 | `test-timeout` | no | `''` | Longest time `dotnet test` may run (`10m`, `90s`, `1h`). A hung test then fails the step in that time instead of holding the job until its own timeout. Empty: no limit |
@@ -55,6 +56,24 @@ jobs:
 
 The calling job needs `contents: read`. No secrets. Repositories that restore from a private feed
 pass its credentials to the job as environment variables that their `nuget.config` reads.
+
+## Optional NuGet caching
+
+Add `cache: 'true'` under this action's `with:` to enable the built-in
+[`setup-dotnet` cache](https://github.com/actions/setup-dotnet#caching). The key uses
+`<working-directory>/**/packages.lock.json`; `dotnet restore --locked-mode` still runs
+on every invocation, including cache hits. Caching stays disabled by default.
+
+For large runners, set `NUGET_PACKAGES` at the calling job level to a dedicated
+directory such as `${{ github.workspace }}/.nuget/packages`, so all restore/build
+steps and the setup action use the same folder. Never cache feed credentials.
+Projects using SDK fallback folders may need
+`<DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>`.
+
+Compare the setup, restore and total job durations on a cold run and subsequent
+runs with unchanged lock files before enabling caching broadly. Cache transfer
+overhead may outweigh restore savings for small projects. This repository's build
+matrix exercises caching; release and example jobs also cover the uncached default.
 
 ## Limitations
 
