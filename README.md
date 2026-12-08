@@ -22,17 +22,34 @@ Reusable GitHub Actions for novama repositories. Each action lives in its own fo
 | [`examples/dotnet-library/ci.yml`](examples/dotnet-library/ci.yml) | CI of a .NET library repository, with each OS turned on or off by a repository variable |
 | [`examples/dotnet-library/release.yml`](examples/dotnet-library/release.yml) | Publishing one package per tag to nuget.org |
 
+Start with the [consumer setup checklist](docs/consumer-setup.md). The examples are
+complete workflows; copy them to the paths listed in that guide and customize the
+package names and publishing settings before use. See [troubleshooting](docs/troubleshooting.md)
+for common failures and [releasing this repository](docs/releasing.md) for maintainer steps.
+
 ## Using an action
 
 novama repositories use the major tag, which follows the latest compatible version:
+
+This is a step excerpt; the complete workflows above include checkout and job settings.
 
 ```yaml
 - uses: novama/gh-actions/dotnet-build@v1
 ```
 
-To freeze a version instead, pin the commit of its release and keep the version as a comment
-(`@<commit-sha> # v1.0.0`); Dependabot (`github-actions` ecosystem) proposes updates. Find the
-commit with `git ls-remote --tags https://github.com/novama/gh-actions v1.0.0`.
+During initial v1 testing, `@v1` is a moving development reference. After a stable
+release is published, freeze a version by pinning its full commit SHA and keeping
+the version as a comment; Dependabot (`github-actions` ecosystem) proposes updates.
+For an annotated release tag, use the peeled `^{}` result to obtain the commit SHA.
+For example, once `v1.0.0` is published:
+
+```sh
+git ls-remote --tags https://github.com/novama/gh-actions 'v1.0.0' 'v1.0.0^{}'
+```
+
+Use the SHA on the `refs/tags/v1.0.0^{}` line, rather than the annotated tag object's
+SHA on the other line. Stable releases and the moving major tag are managed by the
+[maintainer release procedure](docs/releasing.md).
 
 ## Versions
 

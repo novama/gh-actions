@@ -10,28 +10,15 @@ Steps: set up the SDK from `global.json`, install Homebrew packages on macOS whe
 
 ## Usage
 
-```yaml
-jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    permissions:
-      contents: read
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    steps:
-      - uses: actions/checkout@<commit-sha> # v7.0.1
-        with:
-          fetch-depth: 0 # MinVer needs the history and tags
-          persist-credentials: false
+Copy the complete [CI workflow](../examples/dotnet-library/ci.yml) to
+`.github/workflows/ci.yml` in the consuming repository, then follow the
+[consumer setup checklist](../docs/consumer-setup.md). The example selects runners,
+checks out full history, builds and tests each selected OS, and packs once.
+It includes the required permissions and pinned checkout dependency.
 
-      - uses: novama/gh-actions/dotnet-build@v1
-        with:
-          test-timeout: 10m
-          pack: ${{ matrix.os == 'ubuntu-latest' }}
-```
+For publishing, use the complete [release workflow](../examples/dotnet-library/release.yml),
+which builds and tests before calling `nuget-release`. Adjust the example's package
+pattern and complete its Trusted Publishing setup before pushing a release tag.
 
 ## Inputs
 
@@ -81,3 +68,5 @@ matrix exercises caching; release and example jobs also cover the uncached defau
 - Projects that use MinVer need the checkout's full history (`fetch-depth: 0`).
 - `test-timeout` uses the `--timeout` option of Microsoft.Testing.Platform, so the repository's
   `global.json` must select that test runner (`"test": { "runner": "Microsoft.Testing.Platform" }`).
+
+See [troubleshooting](../docs/troubleshooting.md) for locked restore, timeout and cache failures.

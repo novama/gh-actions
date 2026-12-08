@@ -19,32 +19,15 @@ nuget.org Trusted Publishing policy checks.
 
 ## Usage
 
-```yaml
-on:
-  push:
-    tags: ['*/v*']
+Copy the complete [release workflow](../examples/dotnet-library/release.yml) to
+`.github/workflows/release.yml` in the consuming repository. Follow the
+[consumer setup checklist](../docs/consumer-setup.md) to configure the package
+pattern, `NUGET_USER`, publishing environment and nuget.org policy. The example
+includes triggers, concurrency, permissions, pinned checkout, build/test and publish.
 
-jobs:
-  release:
-    runs-on: ubuntu-latest
-    environment: nuget
-    permissions:
-      contents: write # create the GitHub release
-      id-token: write # OIDC token for nuget.org Trusted Publishing
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@<commit-sha> # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: novama/gh-actions/dotnet-build@v1
-
-      - uses: novama/gh-actions/nuget-release@v1
-        with:
-          package-pattern: '^Viga(\.[A-Za-z]+)*$'
-          nuget-user: ${{ vars.NUGET_USER }}
-```
+The example uses `Contoso` package IDs: replace its `package-pattern` with an anchored
+expression for your IDs before use. For a package named `Acme.IO`, for example,
+`'^Acme(\.[A-Za-z0-9]+)*$'` accepts `Acme` and dotted child IDs such as `Acme.IO`.
 
 ## Inputs
 
@@ -98,3 +81,5 @@ If rebuilding changes packaged files, reuse the original packages in the same jo
 or publish a new version. An immutable release can be verified but cannot receive
 missing assets. Draft releases require manual review and publication. API and download
 errors fail the job, and concurrent uploads fail safely without overwriting files.
+
+See [troubleshooting](../docs/troubleshooting.md) for publishing and recovery errors.
