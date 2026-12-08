@@ -66,43 +66,7 @@ runs:
         SOURCE_DIRECTORY: ${{ inputs.source-directory }}
         NUGET_USER: ${{ inputs.nuget-user }}
         DRY_RUN: ${{ inputs.dry-run }}
-      run: |
-        if [[ "$DRY_RUN" != "true" && "$DRY_RUN" != "false" ]]; then
-          echo "::error::Input dry-run must be 'true' or 'false', not '${DRY_RUN}'"
-          exit 1
-        fi
-        if [[ "$TAG" != */v* ]]; then
-          echo "::error::Tag '${TAG}' is not <PackageId>/v<semver>"
-          exit 1
-        fi
-        package="${TAG%/v*}"
-        version="${TAG##*/v}"
-        if [[ ! "$package" =~ $PACKAGE_PATTERN ]]; then
-          echo "::error::'${package}' does not match the package pattern ${PACKAGE_PATTERN}"
-          exit 1
-        fi
-        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-          echo "::error::'${version}' is not a semantic version"
-          exit 1
-        fi
-        project="${SOURCE_DIRECTORY}/${package}/${package}.csproj"
-        changelog="${SOURCE_DIRECTORY}/${package}/CHANGELOG.md"
-        for file in "$project" "$changelog"; do
-          if [ ! -f "$file" ]; then
-            echo "::error::Package '${package}' has no ${file}"
-            exit 1
-          fi
-        done
-        if [[ "$DRY_RUN" == "false" && -z "$NUGET_USER" ]]; then
-          echo "::error::Input nuget-user is required to publish"
-          exit 1
-        fi
-        {
-          echo "package=${package}"
-          echo "version=${version}"
-          echo "project=${project}"
-          echo "changelog=${changelog}"
-        } >> "$GITHUB_OUTPUT"
+      run: bash "$GITHUB_ACTION_PATH/parse-tag.sh"
 
     - name: Pack the package
       shell: bash
@@ -110,35 +74,14 @@ runs:
         PROJECT: ${{ steps.tag.outputs.project }}
         PACKAGE: ${{ steps.tag.outputs.package }}
         VERSION: ${{ steps.tag.outputs.version }}
-      run: |
-        rm -rf release-artifacts
-        dotnet pack "$PROJECT" -c Release --no-build -o release-artifacts
-        expected="release-artifacts/${PACKAGE}.${VERSION}.nupkg"
-        if [ ! -f "$expected" ]; then
-          echo "::error::Expected ${expected}; the build produced:"
-          ls release-artifacts
-          exit 1
-        fi
+      run: bash "$GITHUB_ACTION_PATH/pack.sh"
 
     - name: Extract the release notes
       shell: bash
       env:
         CHANGELOG: ${{ steps.tag.outputs.changelog }}
         VERSION: ${{ steps.tag.outputs.version }}
-      run: |
-        # The section between "## [version]" and the next "## [" heading.
-        awk -v v="$VERSION" '
-          index($0, "## [" v "]") == 1 { found=1; next }
-          found && /^## \[/ { exit }
-          found { print }
-        ' "$CHANGELOG" > release-notes.md
-        if ! grep -q '[^[:space:]]' release-notes.md; then
-          echo "::error::${CHANGELOG} has no section '## [${VERSION}]' with content"
-          exit 1
-        fi
-        echo "::group::Release notes"
-        cat release-notes.md
-        echo "::endgroup::"
+      run: bash "$GITHUB_ACTION_PATH/extract-notes.sh"
 
     - name: Log in to nuget.org (OIDC, short-lived API key)
       id: nuget

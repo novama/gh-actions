@@ -11,6 +11,13 @@ tag moves with each fix.
 
 ### Added
 
+- Offline script tests for build input validation, release tag parsing, changelog
+  extraction and package/version mismatches.
+- A generated smoke-test workflow that exercises the consumer examples against local
+  actions, with a read-only dry-run release and a CI check for template drift.
+- Packing and artifact-path checks on every supported operating system, and explicit
+  linting of the example workflows and extracted action scripts.
+
 - `choose-runners`: one mode per operating system (`always`, `main`, `off`) becomes the runner
   list of a CI matrix, so repositories turn operating systems on and off with repository variables.
 - `dotnet-build`: sets up .NET from `global.json`, restores in locked mode, builds and tests in

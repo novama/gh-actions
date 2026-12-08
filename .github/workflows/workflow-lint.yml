@@ -20,7 +20,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ['.github/**', '**/action.yml', '**/*.sh']
+    paths: ['.github/**', 'examples/**', '**/action.yml', '**/*.sh']
   workflow_dispatch:
 
 permissions: {}
@@ -45,14 +45,25 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check the generated example smoke test
+        run: python3 .github/scripts/generate-example-smoke.py --check
+
       - name: Run actionlint
         uses: docker://rhysd/actionlint:1.7.12
         with:
           args: -color
 
+      - name: Lint the consumer example workflows
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: >-
+            -color
+            examples/dotnet-library/ci.yml
+            examples/dotnet-library/release.yml
+
       - name: Run shellcheck on the script files
         # actionlint checks run: blocks only; the runner image includes shellcheck.
-        run: shellcheck choose-runners/*.sh .github/scripts/*.sh
+        run: shellcheck choose-runners/*.sh dotnet-build/*.sh nuget-release/*.sh .github/scripts/*.sh
 
       - name: Run zizmor
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2

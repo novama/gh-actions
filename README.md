@@ -48,6 +48,29 @@ A new major version comes with any change a caller must react to: an input, outp
 removed or renamed, a default or behavior changed, more permissions required, or an operating
 system dropped. New optional inputs are minor versions; fixes are patches.
 
+## Development checks
+
+Run the shell tests with Git Bash on Windows or Bash on Linux/macOS:
+
+```sh
+bash .github/scripts/test-choose-runners.sh
+bash .github/scripts/test-action-scripts.sh
+```
+
+CI builds, tests and packs the fixture on Linux, Windows and macOS. The
+`Example Smoke Test` workflow also runs adapted copies of both consumer examples
+against the checked-out actions; its release job uses a read-only token and a dry run.
+After editing an example, regenerate the smoke workflow and check it:
+
+```sh
+python3 .github/scripts/generate-example-smoke.py
+python3 .github/scripts/generate-example-smoke.py --check
+```
+
+The generator uses only the Python 3.10+ standard library. Workflow lint checks that
+the generated file matches the examples, lints the examples explicitly, and checks
+the extracted action scripts with ShellCheck.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

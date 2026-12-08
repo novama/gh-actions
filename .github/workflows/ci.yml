@@ -45,7 +45,9 @@ jobs:
           persist-credentials: false
 
       - name: Run the script cases
-        run: bash .github/scripts/test-choose-runners.sh
+        run: |
+          bash .github/scripts/test-choose-runners.sh
+          bash .github/scripts/test-action-scripts.sh
 
       - name: Choose only Windows
         id: windows
@@ -96,11 +98,10 @@ jobs:
           working-directory: tests/dotnet-library
           macos-brew-packages: jq
           test-timeout: 5m
-          pack: ${{ matrix.os == needs.choose-runners.outputs.primary }}
-          artifact-name: sample-packages
+          pack: 'true'
+          artifact-name: sample-packages-${{ matrix.os }}
 
       - name: Check the packages
-        if: matrix.os == needs.choose-runners.outputs.primary
         env:
           ARTIFACTS_PATH: ${{ steps.build.outputs.artifacts-path }}
         run: |
