@@ -37,6 +37,9 @@ defaults=(LINUX_MODE=always WINDOWS_MODE=always MACOS_MODE=main)
 check "pull request, defaults" 0 '["ubuntu-latest","windows-latest"]' ubuntu-latest EVENT=pull_request "${defaults[@]}"
 check "push, defaults" 0 '["ubuntu-latest","windows-latest","macos-latest"]' ubuntu-latest EVENT=push "${defaults[@]}"
 check "manual run, defaults" 0 '["ubuntu-latest","windows-latest","macos-latest"]' ubuntu-latest EVENT=workflow_dispatch "${defaults[@]}"
+check "automatic CI without optional macOS" 0 '["ubuntu-latest","windows-latest"]' ubuntu-latest EVENT=push LINUX_MODE=always WINDOWS_MODE=always MACOS_MODE=off
+check "manual CI without optional macOS" 0 '["ubuntu-latest","windows-latest"]' ubuntu-latest EVENT=workflow_dispatch LINUX_MODE=always WINDOWS_MODE=always MACOS_MODE=off
+check "manual CI with optional macOS" 0 '["ubuntu-latest","windows-latest","macos-latest"]' ubuntu-latest EVENT=workflow_dispatch LINUX_MODE=always WINDOWS_MODE=always MACOS_MODE=always
 check "pull request, Linux off" 0 '["windows-latest"]' windows-latest EVENT=pull_request LINUX_MODE=off WINDOWS_MODE=always MACOS_MODE=main
 check "pull request, macOS always" 0 '["ubuntu-latest","windows-latest","macos-latest"]' ubuntu-latest EVENT=pull_request LINUX_MODE=always WINDOWS_MODE=always MACOS_MODE=always
 check "push, only macOS" 0 '["macos-latest"]' macos-latest EVENT=push LINUX_MODE=off WINDOWS_MODE=off MACOS_MODE=main

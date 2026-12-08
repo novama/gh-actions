@@ -11,6 +11,23 @@ tag moves with each fix.
 
 ### Added
 
+- Manual-only ARM64 macOS testing in this repository's CI and example smoke
+  workflows, disabled by default; Linux and Windows remain mandatory. Consumer
+  templates and action defaults are unchanged.
+- Opt-in NuGet caching in `dotnet-build`, scoped to the working directory's lock
+  files, with cached and uncached integration coverage.
+- Recovery of partial GitHub release uploads: verify existing package contents and
+  upload only missing assets, preserving published assets and release notes.
+  Recovery requires Python 3 on PATH as `python3` (standard library only).
+- Strict release tag validation for numeric components and prerelease identifiers;
+  build metadata remains unsupported because NuGet normalizes it away.
+- Offline script tests for build input validation, release tag parsing, changelog
+  extraction and package/version mismatches.
+- A generated smoke-test workflow that exercises the consumer examples against local
+  actions, with a read-only dry-run release and a CI check for template drift.
+- Packing and artifact-path checks on every supported operating system, and explicit
+  linting of the example workflows and extracted action scripts.
+
 - `choose-runners`: one mode per operating system (`always`, `main`, `off`) becomes the runner
   list of a CI matrix, so repositories turn operating systems on and off with repository variables.
 - `dotnet-build`: sets up .NET from `global.json`, restores in locked mode, builds and tests in

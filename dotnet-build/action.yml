@@ -21,6 +21,10 @@ inputs:
     description: Directory that holds global.json and the solution, relative to the workspace.
     required: false
     default: .
+  cache:
+    description: "'true' to cache NuGet global packages using this working directory's lock files. Restore still runs in locked mode."
+    required: false
+    default: 'false'
   macos-brew-packages:
     description: Space-separated Homebrew packages to install on macOS runners before the build (for example native libraries the tests load). Ignored on other operating systems.
     required: false
@@ -59,29 +63,17 @@ runs:
       env:
         TEST: ${{ inputs.test }}
         PACK: ${{ inputs.pack }}
+        CACHE: ${{ inputs.cache }}
         BREW_PACKAGES: ${{ inputs.macos-brew-packages }}
         TEST_TIMEOUT: ${{ inputs.test-timeout }}
-      run: |
-        for pair in "test=${TEST}" "pack=${PACK}"; do
-          value="${pair#*=}"
-          if [[ "$value" != "true" && "$value" != "false" ]]; then
-            echo "::error::Input ${pair%%=*} must be 'true' or 'false', not '${value}'"
-            exit 1
-          fi
-        done
-        if [[ -n "$BREW_PACKAGES" && ! "$BREW_PACKAGES" =~ ^[A-Za-z0-9@._+/\ -]+$ ]]; then
-          echo "::error::macos-brew-packages may contain only package names separated by spaces"
-          exit 1
-        fi
-        if [[ -n "$TEST_TIMEOUT" && ! "$TEST_TIMEOUT" =~ ^[0-9]+(\.[0-9]+)?[smh]$ ]]; then
-          echo "::error::test-timeout must be a number followed by s, m or h (such as 10m), not '${TEST_TIMEOUT}'"
-          exit 1
-        fi
+      run: bash "$GITHUB_ACTION_PATH/check-inputs.sh"
 
     - name: Set up .NET
       uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         global-json-file: ${{ inputs.working-directory }}/global.json
+        cache: ${{ inputs.cache == 'true' }}
+        cache-dependency-path: ${{ inputs.working-directory }}/**/packages.lock.json
 
     - name: Install Homebrew packages
       if: runner.os == 'macOS' && inputs.macos-brew-packages != ''

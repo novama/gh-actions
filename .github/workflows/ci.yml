@@ -3,12 +3,14 @@
 #
 # Purpose:  Test every action of this repository the way callers use it:
 #           choose-runners with all its modes, dotnet-build on Linux, Windows
-#           and macOS against the sample library in tests/dotnet-library, and
+#           and optional macOS against the sample library in tests/dotnet-library, and
 #           nuget-release as a dry run with a local tag, including a tag it
 #           must reject.
 # Triggers: pull requests, pushes to main, manual runs.
 # Requires: nothing beyond the read-only token. The repository is public, so
 #           its runner minutes are free on every operating system.
+# Notes:    Linux and Windows always run. ARM64 macOS is manual-only and off by
+#           default because hosted runner capacity can delay routine checks.
 # =============================================================================
 
 name: CI
@@ -18,6 +20,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Also test on macOS ARM64 (runner queues may be slow)
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -45,7 +52,11 @@ jobs:
           persist-credentials: false
 
       - name: Run the script cases
-        run: bash .github/scripts/test-choose-runners.sh
+        run: |
+          bash .github/scripts/test-choose-runners.sh
+          bash .github/scripts/test-action-scripts.sh
+          bash .github/scripts/test-release-recovery.sh
+          python3 .github/scripts/test-compare-packages.py
 
       - name: Choose only Windows
         id: windows
@@ -66,11 +77,11 @@ jobs:
             exit 1
           fi
 
-      - name: Choose every operating system for the build job
+      - name: Choose operating systems for the build job
         id: all
         uses: ./choose-runners
         with:
-          macos: always
+          macos: ${{ github.event_name == 'workflow_dispatch' && inputs.macos && 'always' || 'off' }}
 
   dotnet-build:
     name: Test dotnet-build (${{ matrix.os }})
@@ -95,12 +106,12 @@ jobs:
         with:
           working-directory: tests/dotnet-library
           macos-brew-packages: jq
+          cache: 'true'
           test-timeout: 5m
-          pack: ${{ matrix.os == needs.choose-runners.outputs.primary }}
-          artifact-name: sample-packages
+          pack: 'true'
+          artifact-name: sample-packages-${{ matrix.os }}
 
       - name: Check the packages
-        if: matrix.os == needs.choose-runners.outputs.primary
         env:
           ARTIFACTS_PATH: ${{ steps.build.outputs.artifacts-path }}
         run: |

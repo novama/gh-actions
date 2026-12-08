@@ -10,6 +10,8 @@ Publishes the package that a tag names, for repositories with one MinVer tag pre
    notes; a missing or empty section fails the release.
 4. Logs in to nuget.org with Trusted Publishing (OIDC, a key valid for about an hour), pushes the
    package and its symbols, and creates the GitHub release with the packages attached.
+   If the release already exists, it verifies existing package contents and uploads only
+   missing packages, preserving existing notes and assets.
 
 It is a composite action, not a reusable workflow, on purpose: it runs inside the caller's job,
 so the OIDC token names the caller's repository, workflow file and environment, which is what the
@@ -17,32 +19,15 @@ nuget.org Trusted Publishing policy checks.
 
 ## Usage
 
-```yaml
-on:
-  push:
-    tags: ['*/v*']
+Copy the complete [release workflow](../examples/dotnet-library/release.yml) to
+`.github/workflows/release.yml` in the consuming repository. Follow the
+[consumer setup checklist](../docs/consumer-setup.md) to configure the package
+pattern, `NUGET_USER`, publishing environment and nuget.org policy. The example
+includes triggers, concurrency, permissions, pinned checkout, build/test and publish.
 
-jobs:
-  release:
-    runs-on: ubuntu-latest
-    environment: nuget
-    permissions:
-      contents: write # create the GitHub release
-      id-token: write # OIDC token for nuget.org Trusted Publishing
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@<commit-sha> # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: novama/gh-actions/dotnet-build@v1
-
-      - uses: novama/gh-actions/nuget-release@v1
-        with:
-          package-pattern: '^Viga(\.[A-Za-z]+)*$'
-          nuget-user: ${{ vars.NUGET_USER }}
-```
+The example uses `Contoso` package IDs: replace its `package-pattern` with an anchored
+expression for your IDs before use. For a package named `Acme.IO`, for example,
+`'^Acme(\.[A-Za-z0-9]+)*$'` accepts `Acme` and dotted child IDs such as `Acme.IO`.
 
 ## Inputs
 
@@ -72,6 +57,29 @@ jobs:
 ## Limitations
 
 - The solution must already be built in Release in the same job (run `dotnet-build` first).
+- Recovery of existing releases requires Python 3 on PATH as `python3` (included on
+  GitHub-hosted runners); comparison uses only the standard library.
 - One package per tag. Releasing several packages means pushing several tags.
-- `--skip-duplicate` makes a repeated push of the same version a no-op on nuget.org, but the
-  GitHub release step fails if the release already exists.
+- Tags accept `major.minor.patch` with an optional SemVer prerelease (such as
+  `1.2.3-rc.1`). Numeric identifiers cannot have leading zeros, and prerelease
+  identifiers cannot be empty. Build metadata (`+build`) is unsupported because
+  NuGet removes it from normalized package names.
+- The remote tag must already exist; release creation uses `--verify-tag`.
+- `--skip-duplicate` makes a repeated NuGet push a no-op. It does not verify the
+  contents of an existing package on nuget.org.
+
+## Recovering a release
+
+Rerunning a partially completed job can finish missing GitHub asset uploads. The
+action downloads and compares every existing expected asset before uploading any
+missing ones. It never replaces assets, edits release notes or publishes an existing
+draft. An identical completed release succeeds without a GitHub write.
+
+Recovery compares entry names and file contents, ignoring ZIP timestamps, entry order
+and compression. Invalid archives, duplicate entries and changed files fail verification.
+If rebuilding changes packaged files, reuse the original packages in the same job layout
+or publish a new version. An immutable release can be verified but cannot receive
+missing assets. Draft releases require manual review and publication. API and download
+errors fail the job, and concurrent uploads fail safely without overwriting files.
+
+See [troubleshooting](../docs/troubleshooting.md) for publishing and recovery errors.

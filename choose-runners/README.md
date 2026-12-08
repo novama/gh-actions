@@ -11,46 +11,22 @@ so macOS runs only on pushes to `main` and manual runs.
 | `main` | Every event except pull requests (pushes to `main`, tags, manual runs, schedules) |
 | `off` | Never |
 
+`main` is an event filter, not a branch check. It also enables feature-branch pushes
+and manual runs on other branches if the calling workflow allows those events.
+The example's `push.branches: [main]` setting supplies the branch restriction.
+Only the exact `pull_request` event is excluded; use the documented example triggers.
+
 ## Usage
 
-```yaml
-on:
-  pull_request:
-  push:
-    branches: [main]
-  workflow_dispatch:
-    inputs:
-      macos:
-        description: Build and test on macOS
-        type: boolean
-        default: true
+Copy the complete [CI workflow](../examples/dotnet-library/ci.yml) to
+`.github/workflows/ci.yml` in the consuming repository. It includes triggers,
+permissions, concurrency, runner selection, checkout, build/test steps and packing
+on the primary runner. Follow the [consumer setup checklist](../docs/consumer-setup.md)
+for the .NET project files it expects.
 
-jobs:
-  plan:
-    runs-on: ubuntu-latest
-    permissions: {}
-    timeout-minutes: 5
-    outputs:
-      runners: ${{ steps.choose.outputs.runners }}
-      count: ${{ steps.choose.outputs.count }}
-    steps:
-      - id: choose
-        uses: novama/gh-actions/choose-runners@v1
-        with:
-          linux: ${{ vars.CI_LINUX || 'always' }}
-          windows: ${{ vars.CI_WINDOWS || 'always' }}
-          # A manual run follows its checkbox; other events follow the variable.
-          macos: ${{ github.event_name == 'workflow_dispatch' && (inputs.macos && 'always' || 'off') || vars.CI_MACOS || 'main' }}
-
-  build:
-    needs: plan
-    if: needs.plan.outputs.count != '0'
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(needs.plan.outputs.runners) }}
-```
+Set `CI_LINUX`, `CI_WINDOWS` and `CI_MACOS` repository variables to choose the modes.
+Manual runs use the workflow's checkboxes instead. If all selected modes disable
+runners, the example skips its build matrix using the `count` output.
 
 ## Inputs
 
@@ -83,3 +59,5 @@ None. The action reads only its inputs and the event name.
   `if: needs.plan.outputs.count != '0'`, because a matrix cannot be empty.
 - Branch protection should require only the operating systems that run on pull requests: a
   required check that never runs keeps the pull request waiting.
+
+See [troubleshooting](../docs/troubleshooting.md) for skipped matrices and pending checks.

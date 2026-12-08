@@ -1,0 +1,111 @@
+# =============================================================================
+# Example Smoke Test (generated; do not edit)
+#
+# Purpose:  Run the consumer CI and release examples against local actions.
+# Triggers: pull requests, pushes to main, manual runs.
+# Requires: nothing beyond the read-only token; publishing is a dry run.
+# Notes:    Regenerate with python3 .github/scripts/generate-example-smoke.py.
+#           Linux/Windows always run; ARM64 macOS is manual-only, off by default.
+# =============================================================================
+
+name: Example Smoke Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: Also test on macOS ARM64 (runner queues may be slow)
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Choose operating systems
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      runners: ${{ steps.choose.outputs.runners }}
+      count: ${{ steps.choose.outputs.count }}
+      primary: ${{ steps.choose.outputs.primary }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Choose operating systems
+        id: choose
+        uses: ./choose-runners
+        with:
+          # Linux/Windows always run; macOS is enabled only by the manual checkbox.
+          linux: always
+          windows: always
+          macos: ${{ github.event_name == 'workflow_dispatch' && (inputs.macos && 'always' || 'off') || 'off' }}
+
+  build:
+    name: Build and test (${{ matrix.os }})
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.plan.outputs.runners) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # MinVer needs the history and tags
+          persist-credentials: false
+
+      - name: Build, test and pack
+        uses: ./dotnet-build
+        with:
+          working-directory: tests/dotnet-library
+          test-timeout: 10m # a hung test fails here, not at the job timeout
+          pack: ${{ matrix.os == needs.plan.outputs.primary }}
+
+  release:
+    name: Test release example (dry run)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # MinVer needs the history and tags
+          persist-credentials: false
+
+      - name: Tag the fixture locally
+        run: git tag Sample/v1.0.0
+
+      - name: Build and test
+        uses: ./dotnet-build
+        with:
+          working-directory: tests/dotnet-library
+          test-timeout: 10m # a hung test fails here, not at the job timeout
+
+      - name: Publish the package
+        uses: ./nuget-release
+        with:
+          package-pattern: '^Sample$'
+          tag: Sample/v1.0.0
+          source-directory: tests/dotnet-library/src
+          dry-run: 'true'
